@@ -1,36 +1,29 @@
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
 import mongoose from "mongoose";
-import path from "path";
+import { config, assertConfig } from "./config.js";
+import { createApp } from "./app.js";
+import { failInterruptedDocuments } from "./services/ingest.js";
+import Chunk from "./models/chunk.js";
 
-import chatRoute from "./routes/chat.js";
-import testRoute from "./routes/test.js";
-import authRoutes from "./routes/authRoutes.js";
+try {
+  assertConfig();
+  await mongoose.connect(config.mongoUri);
+  console.log("MongoDB connected");
+  await failInterruptedDocuments();
 
-dotenv.config();
+  if (config.vectorStore === "atlas") {
+    // Without the index, Atlas returns no results and no error, so warn loudly.
+    const indexes = await Chunk.collection.listSearchIndexes().toArray().catch(() => []);
+    if (!indexes.some((i) => i.name === config.vectorIndexName)) {
+      console.warn("WARNING: vector index not found. Run: npm run create-index");
+    }
+  }
+  if (!config.groqApiKey) console.warn("WARNING: GROQ_API_KEY is not set; chat will not work.");
+  if (!config.geminiApiKey) console.warn("WARNING: GEMINI_API_KEY is not set; document features will not work.");
 
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-// Serve static files from Frontend directory
-app.use(express.static(path.join(process.cwd(), "../Frontend")));
-
-app.use("/api/auth",authRoutes);
-
-// MongoDB connection - prioritize local for development
-const mongoUri = "mongodb://127.0.0.1:27017/wowgpt";
-mongoose.connect(mongoUri)
-.then(()=>console.log("MongoDB Connected (Local)"))
-.catch(err=>console.log("MongoDB Connection Error:", err));
-
-app.use("/api/chat", chatRoute);
-app.use("/api/test", testRoute);
-
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, ()=>{
-    console.log(`Server running on port ${PORT}`);
-    console.log(`Frontend available at http://localhost:${PORT}`);
-});
+  createApp().listen(config.port, () => {
+    console.log(`WowGPT running at http://localhost:${config.port}`);
+  });
+} catch (err) {
+  console.error("Could not start:", err.message);
+  process.exit(1);
+}

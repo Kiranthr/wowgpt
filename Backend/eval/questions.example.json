@@ -1,0 +1,4 @@
+[
+  { "question": "What is the warranty period?", "file": "manual.pdf", "page": 3 },
+  { "question": "A question your documents cannot answer", "answerable": false }
+]

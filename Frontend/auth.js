@@ -1,4 +1,4 @@
-const API = "http://localhost:5000/api/auth";
+const API = "/api/auth"; // same server as the pages
 
 /* ================= SIGNUP ================= */
 
@@ -34,7 +34,7 @@ window.location.href = "login.html";
 
 }else{
 
-alert("Signup failed");
+alert(data.error || "Signup failed");
 
 }
 
@@ -93,3 +93,6 @@ alert("Server error");
 }
 
 }
+
+document.getElementById("loginBtn")?.addEventListener("click", login);
+document.getElementById("signupBtn")?.addEventListener("click", signup);
