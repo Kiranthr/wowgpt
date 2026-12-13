@@ -1,11 +1,9 @@
 import mongoose from "mongoose";
-import dotenv from "dotenv";
+import { config } from "./config.js";
 import Chat from "./models/chatModel.js";
 import Conversation from "./models/conversationModel.js";
 
-dotenv.config();
-
-const mongoUri = "mongodb://127.0.0.1:27017/wowgpt";
+const mongoUri = config.mongoUri;
 
 async function migrate() {
   try {
